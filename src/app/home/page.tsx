@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { apiBaseUrl } from "@/lib/api";
+import UploadPanel from "./upload-panel";
 
 function subscribeToSession(onChange: () => void) {
   window.addEventListener("storage", onChange);
@@ -125,6 +126,8 @@ export default function AuthenticatedHome() {
             </div>
             <span className="home-status-badge">ĐANG HOẠT ĐỘNG</span>
           </div>
+
+          <UploadPanel accessToken={accessToken} />
 
           {error && (
             <p className="home-error" role="alert">
