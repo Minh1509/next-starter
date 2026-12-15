@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { apiBaseUrl } from "@/lib/api";
+import { FormEvent, useEffect, useState } from "react";
+import { apiBaseUrl, fetchApiHealth } from "@/lib/api";
 
 type AuthMode = "login" | "signup";
 
@@ -16,6 +16,8 @@ type Notice = {
   type: "error" | "success";
   text: string;
 };
+
+type ApiStatus = "checking" | "online" | "offline";
 
 const passwordRules = [
   { label: "Ít nhất 8 ký tự", test: (value: string) => value.length >= 8 },
@@ -59,8 +61,23 @@ export default function Home() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
 
   const isSignup = mode === "signup";
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetchApiHealth(controller.signal)
+      .then(() => setApiStatus("online"))
+      .catch((error) => {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          setApiStatus("offline");
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
 
   function changeMode(nextMode: AuthMode) {
     setMode(nextMode);
@@ -363,6 +380,15 @@ export default function Home() {
                 {isSignup ? "Đăng nhập" : "Tạo tài khoản"}
               </button>
             </p>
+
+            <div className={`api-status ${apiStatus}`} role="status" aria-live="polite">
+              <span aria-hidden="true" />
+              {apiStatus === "checking"
+                ? "Đang kiểm tra Nest API..."
+                : apiStatus === "online"
+                  ? "Nest API đang hoạt động"
+                  : "Nest API chưa kết nối"}
+            </div>
           </div>
 
           <p className="security-note">
